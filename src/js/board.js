@@ -6,7 +6,7 @@ import { h, icon, closeContacts, otherContacts, contactsByName, colorFor, anyone
 import { tr } from './i18n.js';
 import { settings, save } from './settings.js';
 import { DOWNLOADS } from './config.js';
-import { m, send, sendToAnyone, isPaused, pauseText, resume, moveCircle } from './model.js';
+import { m, send, sendToAnyone, isPaused, pauseText, resume, moveCircle, setReceiveHere } from './model.js';
 import { slot, avatar, banner, searchField, inviteRow, shareButton, linkRow } from './ui.js';
 import { go } from './router.js';
 
@@ -44,8 +44,11 @@ export function boardScreen() {
       h('button', { class: 'icon-button', 'aria-label': tr('Понятно'), title: tr('Понятно'), onclick: () => { settings.webNoteSeen = true; save(); update(); } }, icon('x'))));
 
     banners.fill(
-      isPaused() && banner('moon', tr('{pause}. Сигналы не придут.', { pause: pauseText() }),
-        h('button', { class: 'link strong', onclick: resume }, tr('Снять'))));
+      !settings.receiveHere
+        ? banner('moon', tr('Этот браузер не получает сердечки.'),
+          h('button', { class: 'link strong', onclick: () => setReceiveHere(true) }, tr('Включить')))
+        : isPaused() && banner('moon', tr('{pause}. Сигналы не придут.', { pause: pauseText() }),
+          h('button', { class: 'link strong', onclick: resume }, tr('Снять'))));
 
     const none = m.loaded && m.contacts.length === 0;
     empty.fill(none && h('div', { class: 'col center board-empty' },

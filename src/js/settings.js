@@ -20,6 +20,9 @@ const DEFAULTS = {
   emojiCount: 40,
   minGap: 1,
   acceptAnyone: true,
+  /// "Получать сердечки в этом браузере": off, no signal shows here and the
+  /// stream asks for none to anyone; sending still works.
+  receiveHere: true,
   anyoneSentAt: null,
   lastSent: {},
   pausedUntil: null,

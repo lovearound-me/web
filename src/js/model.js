@@ -91,7 +91,7 @@ export function sessionChanged(user) {
     if (fresh) {
       m.problem = null;
       connectionChanged(false);
-      stream.start(settings.acceptAnyone);
+      stream.start(takesAnyone());
       reload();
     }
   } else if (m.signedIn) {
@@ -175,16 +175,26 @@ export function reload() {
   return reloading;
 }
 
+/// The stream asks for signals to anyone only while this browser shows them.
+const takesAnyone = () => settings.acceptAnyone && settings.receiveHere;
+
 export function setAcceptAnyone(on) {
   settings.acceptAnyone = on;
   save();
-  stream.setAnyone(on);
+  stream.setAnyone(takesAnyone());
+  changed();
+}
+
+export function setReceiveHere(on) {
+  settings.receiveHere = on;
+  save();
+  stream.setAnyone(takesAnyone());
   changed();
 }
 
 /// Settings changed in another tab of the app.
 export function settingsReloaded() {
-  stream.setAnyone(settings.acceptAnyone);
+  stream.setAnyone(takesAnyone());
   changed();
 }
 
@@ -242,7 +252,7 @@ export async function sendToAnyone() {
 let lastShown = 0;
 
 function receive() {
-  if (isPaused()) return;
+  if (isPaused() || !settings.receiveHere) return;
   // Hidden: the glow would go unseen. It waits for the tab to come back,
   // marked in the tab's title; several of them are one.
   if (document.visibilityState === 'hidden') {

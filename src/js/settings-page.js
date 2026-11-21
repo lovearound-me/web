@@ -8,7 +8,7 @@ import { settings, save } from './settings.js';
 import { SITE, DOWNLOADS, VERSION } from './config.js';
 import * as api from './api.js';
 import * as auth from './auth.js';
-import { m, changed, isPaused, pauseText, pause, resume, setAcceptAnyone, playEffect, signOut, deleteAccount, addDevice, forgetCreatedDevice, accountChanged, reload } from './model.js';
+import { m, changed, isPaused, pauseText, pause, resume, setAcceptAnyone, setReceiveHere, playEffect, signOut, deleteAccount, addDevice, forgetCreatedDevice, accountChanged, reload } from './model.js';
 import { slot, avatar, caption, note, field, switchRow, linkRow, inviteRow, swatchPicker, iconButton, banner } from './ui.js';
 import { go } from './router.js';
 
@@ -114,6 +114,7 @@ function whenTab() {
     },
   });
   const anyone = slot('div', { class: 'anyone-card col', style: { gap: '6px' } });
+  const receiveHere = slot('div', { class: 'col', style: { gap: '6px' } });
   const problem = slot();
 
   const el = h('div', { class: 'col', style: { gap: '18px' } },
@@ -123,6 +124,7 @@ function whenTab() {
       h('span', { class: 'grow' },
         tr('В браузере сердечки приходят, только пока вкладка открыта. Приложение для компьютера ловит их всегда.'), ' ',
         h('a', { class: 'link strong', href: DOWNLOADS, target: '_blank', rel: 'noopener' }, tr('Скачать приложение')))),
+    receiveHere,
     pauseBox,
     h('div', { class: 'col', style: { gap: '4px' } },
       h('div', { class: 'row' }, caption(tr('Свечение не чаще раза в')), h('span', { class: 'grow' }), gapLabel),
@@ -132,6 +134,9 @@ function whenTab() {
     problem);
 
   function update() {
+    receiveHere.fill(
+      h('div', { class: 'card' }, switchRow(tr('Получать сердечки в этом браузере'), settings.receiveHere, setReceiveHere)),
+      note(tr('Выключишь, и этот браузер не засветится. Телефон, часы и игрушки получают как раньше. Отправлять сердечки отсюда можно всегда.')));
     const paused = isPaused();
     pauseBox.fill(
       caption(paused ? pauseText() : tr('Пауза')),
