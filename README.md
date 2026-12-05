@@ -48,7 +48,7 @@ page's origin by CORS (`WEB_ORIGINS`).
 | `overlay.js` | the glow, the emoji and the chime |
 | `home.js`, `book.js`, `settings-page.js`, `signin.js` | the screens; `ui.js` and `lib.js` shared |
 | `router.js`, `app.js` | `#/…` addresses, the shell, startup |
-| `i18n/<lang>.json` | the texts in 13 languages, keyed by the Russian text as in the apps |
+| `i18n/<lang>.json` | the texts in 14 languages, keyed by the Russian text as in the apps |
 | `build.py` | checks the dictionaries and writes `public/` |
 | `firebase.json` | hosting config: the site `lovearound-app`, everything served by `index.html` |
 

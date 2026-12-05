@@ -5,7 +5,7 @@
 import { settings } from './settings.js';
 
 export const LANGUAGES = [['en', 'English'], ['es', 'Español'], ['pt', 'Português'], ['de', 'Deutsch'], ['fr', 'Français'],
-  ['it', 'Italiano'], ['pl', 'Polski'], ['tr', 'Türkçe'], ['uk', 'Українська'], ['ru', 'Русский'],
+  ['it', 'Italiano'], ['pl', 'Polski'], ['tr', 'Türkçe'], ['uk', 'Українська'], ['be', 'Беларуская'], ['ru', 'Русский'],
   ['id', 'Bahasa Indonesia'], ['ko', '한국어'], ['zh', '中文']];
 const CODES = LANGUAGES.map(([code]) => code);
 
