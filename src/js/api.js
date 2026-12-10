@@ -46,7 +46,8 @@ async function request(method, path, body) {
     } catch {
       json = null;
     }
-    if (!response.ok) throw new ApiError(response.status, json?.error);
+    // `code` is for programs; `error` is the same in words and may change.
+    if (!response.ok) throw new ApiError(response.status, json?.code || json?.error);
     return json;
   }
   throw new ApiError(401, 'unauthorized');
@@ -79,12 +80,12 @@ export function apiMessage(e) {
   if (!(e instanceof ApiError)) return tr('Сервер не ответил, попробуй ещё раз');
   if (e.status === 0) return tr('Нет связи, проверь интернет');
   if (e.status === 401) return tr('Нужно войти заново');
-  if (e.status === 400 && e.text === 'that is your own invite') return tr('Это твоя собственная ссылка');
-  if (e.status === 400 && e.text === 'not an invite code') return tr('Не похоже на ссылку-приглашение');
-  if (e.status === 400 && e.text === 'too many contacts') return tr('В списке уже 200 человек');
-  if (e.text === 'too many devices') return tr('Устройств уже много, отключи лишние');
+  if (e.text === 'own_code') return tr('Это твоя собственная ссылка');
+  if (e.status === 400 && e.text === 'code') return tr('Не похоже на ссылку-приглашение');
+  if (e.text === 'book_full') return tr('В списке уже 200 человек');
+  if (e.text === 'too_many_devices') return tr('Устройств уже много, отключи лишние');
   if (e.status === 404) return tr('Не нашли');
-  if (e.status === 409 && e.text === 'too many close') return tr('Рядом уже 12 человек: сначала убери кого-нибудь.');
+  if (e.text === 'too_many_close') return tr('Рядом уже 12 человек: сначала убери кого-нибудь.');
   if (e.status === 409) return tr('Уже есть в списке');
   if (e.status === 429) return tr('Слишком много попыток, попробуй через час');
   return tr('Сервер не ответил, попробуй ещё раз');

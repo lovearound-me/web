@@ -338,7 +338,7 @@ export function setClose(id, close) {
   contact.close = close;
   changed();
   queue(() => api.updateContact(id, { close })).catch((e) => {
-    if (!failed(e, e?.text === 'too many close' ? api.apiMessage(e) : tr('Не получилось сохранить'))) reload();
+    if (!failed(e, e?.text === 'too_many_close' ? api.apiMessage(e) : tr('Не получилось сохранить'))) reload();
   });
   return true;
 }
