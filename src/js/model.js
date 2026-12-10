@@ -418,4 +418,7 @@ export async function addDevice(name, capabilities) {
   set({ createdDevice: { name: created.device?.name ?? name, token: created.token } });
 }
 
+/// A token to show once: a board just made, or a new one for it.
+export const showCreatedDevice = (name, token) => set({ createdDevice: { name, token } });
+
 export const forgetCreatedDevice = () => set({ createdDevice: null });

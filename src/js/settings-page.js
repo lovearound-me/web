@@ -7,8 +7,9 @@ import { tr, trn, LANG, LANGUAGES } from './i18n.js';
 import { settings, save } from './settings.js';
 import { SITE, DOWNLOADS, VERSION } from './config.js';
 import * as api from './api.js';
+import { kindInfo, statusLine, sections, removal, groups, pausedTill, isPhone, isComputer, isTelegram, isWatch } from './device-kinds.js';
 import * as auth from './auth.js';
-import { m, changed, isPaused, pauseText, pause, resume, setAcceptAnyone, setReceiveHere, playEffect, signOut, deleteAccount, addDevice, forgetCreatedDevice, accountChanged, reload } from './model.js';
+import { m, changed, isPaused, pauseText, pause, resume, setAcceptAnyone, setReceiveHere, playEffect, signOut, deleteAccount, addDevice, forgetCreatedDevice, showCreatedDevice, accountChanged, reload } from './model.js';
 import { slot, avatar, caption, note, field, switchRow, linkRow, inviteRow, swatchPicker, iconButton, banner } from './ui.js';
 import { go } from './router.js';
 
@@ -157,49 +158,77 @@ function whenTab() {
 }
 
 // ---- Устройства --------------------------------------------------------------------
+// Every place the hearts go: phones, computers, Telegram, watches, lamps, boards. A row opens
+// its card here, in the same tab (device-kinds.js says what each kind shows).
 
 const relative = new Intl.RelativeTimeFormat(LANG, { numeric: 'auto' });
+const LOCAL_TZ = Intl.DateTimeFormat().resolvedOptions().timeZone;
 
 /// "5 минут назад", "вчера".
-function ago(iso) {
-  const seconds = (new Date(iso).getTime() - Date.now()) / 1000;
+function ago(when) {
+  const seconds = (new Date(when).getTime() - Date.now()) / 1000;
   for (const [unit, size] of [['day', 86400], ['hour', 3600], ['minute', 60]]) {
     if (Math.abs(seconds) >= size) return relative.format(Math.round(seconds / size), unit);
   }
   return tr('только что');
 }
 
-/// "Принимает и отправляет · был онлайн 5 минут назад".
-function details(device) {
-  const caps = device.capabilities || [];
-  const receives = caps.includes('receive'), sends = caps.includes('send');
-  const text = receives && sends ? tr('Принимает и отправляет') : receives ? tr('Принимает') : sends ? tr('Отправляет') : '';
-  return text + (device.last_seen_at ? tr(' · был онлайн {ago}', { ago: ago(device.last_seen_at) }) : tr(' · ещё не подключался'));
+const hhmm = (date) => date.toLocaleTimeString(LANG, { hour: '2-digit', minute: '2-digit', hour12: false });
+const said = (line) => tr(line.key, line.args);
+const kindIcon = (kind) => ({ phone: 'phone', laptop: 'laptop', monitor: 'monitor', telegram: 'telegram', watch: 'watch', lamp: 'lamp', cpu: 'cpu' })[kindInfo(kind).icon] ?? 'chip';
+
+/// «Mac · ● в сети» under a row's name.
+function rowStatus(d) {
+  const line = statusLine(d, { hhmm, ago });
+  return h('span', { class: 'note' + (line.danger ? ' danger' : '') }, tr(kindInfo(d.kind).name) + ' · ',
+    line.ok ? h('span', { class: 'ok' }, '● ' + said(line)) : said(line));
 }
+
+/// The line under a card's name.
+function cardStatus(d) {
+  const kind = tr(kindInfo(d.kind).name);
+  if (isTelegram(d)) return tr('Чат с ботом Love Around');
+  if (isPhone(d)) return d.last_seen_at ? kind + ' · ' + tr('приложение открывали {ago}', { ago: ago(d.last_seen_at) }) : kind;
+  if (isWatch(d)) return kind + ' · ' + tr('сердечки приходят уведомлением');
+  return kind + ' · ' + said(statusLine(d, { hhmm, ago }));
+}
+
+const removalNote = (d) => removal(d) === 'unlink' ? tr('Бот забудет этот чат. Привязать снова можно в самом боте.')
+  : removal(d) === 'disconnect' ? (isWatch(d) ? tr('Вернуть их можно по коду с экрана часов.') : Array.isArray(d.requested_capabilities) ? tr('Вернуть его можно по коду с экрана устройства.') : '')
+  : isComputer(d) ? tr('Пока на нём открыто приложение, он вернётся. Чтобы сердечки сюда не приходили, выключи «Получать сердечки».')
+  : tr('Он вернётся, когда на нём снова откроют приложение. Чтобы сердечки туда не приходили, выключи «Получать сердечки».');
+const removalWord = (d) => ({ hide: tr('Убрать из списка'), unlink: tr('Отвязать Telegram'), disconnect: tr('Отключить') })[removal(d)];
 
 function devicesTab() {
   let devices = null;
   let failed = false;
+  let opened = null; // a device's id: its card is shown
+  let adding = false;
   let receives = true;
   let sends = true;
   let busy = false;
   let error = null;
   let removing = null;
+  let tokenAsked = false;
 
   const name = h('input', { maxlength: '40', placeholder: tr('Например, Котик на полке'), autocomplete: 'off' });
   const kinds = slot('div', { class: 'card' });
   const button = h('button', { class: 'primary', onclick: () => add() });
   const errorBox = slot();
   const listBox = slot();
-  const form = h('div', { class: 'col', style: { gap: '16px' } },
+  const addBox = slot();
+  const form = h('div', { class: 'col', style: { gap: '10px' } },
     note(tr('Игрушка, лампа или своя плата, которая светится, когда о тебе думают, или отправляет сердечко по кнопке.')),
-    h('div', { class: 'col', style: { gap: '10px' } }, field(tr('Название'), name), kinds, button, errorBox),
-    listBox,
+    field(tr('Название'), name), kinds, button);
+  const cardBox = slot();
+  const created = slot();
+  const page = h('div', { class: 'col', style: { gap: '16px' } },
+    note(tr('Всё, куда приходят твои сердечки: приложения, часы, лампы и Telegram.') + ' ' + tr('Нажми на устройство, чтобы настроить его.')),
+    listBox, errorBox, addBox,
     h('div', { class: 'col' },
       linkRow('qr', tr('Подключить по коду'), () => go('#/pair')),
       linkRow('book', tr('Как подключить свою плату'), null, SITE + '/docs')));
-  const created = slot();
-  const el = h('div', null, form, created);
+  const el = h('div', null, page, cardBox, created);
 
   name.addEventListener('input', () => update());
   name.addEventListener('keydown', (e) => e.key === 'Enter' && add());
@@ -217,6 +246,7 @@ function devicesTab() {
     try {
       await addDevice(name.value.trim(), capabilities);
       name.value = '';
+      adding = false;
       load();
     } catch (e) {
       error = api.apiMessage(e);
@@ -225,10 +255,23 @@ function devicesTab() {
     update();
   }
 
-  async function removeDevice(id) {
+  /// One change to a device; the server's answer replaces it.
+  async function change(d, fields) {
+    error = null;
     try {
-      await api.deleteDevice(id);
+      const updated = await api.changeDevice(d.id, fields);
+      devices = devices.map((x) => (x.id === d.id ? updated : x));
+    } catch (e) {
+      error = e instanceof api.ApiError && e.status === 429 ? api.apiMessage(e) : tr('Не получилось сохранить');
+    }
+    update();
+  }
+
+  async function removeDevice(d) {
+    try {
+      await api.deleteDevice(d.id);
       removing = null;
+      opened = null;
       load();
     } catch {
       removing = null;
@@ -237,9 +280,113 @@ function devicesTab() {
     }
   }
 
+  async function newToken(d) {
+    tokenAsked = false;
+    try {
+      const { token } = await api.newDeviceToken(d.id);
+      showCreatedDevice(d.name, token);
+    } catch {
+      error = tr('Не получилось, попробуй ещё раз');
+      update();
+    }
+  }
+
+  function row(d) {
+    return h('button', { class: 'row device grow', style: { width: '100%', textAlign: 'left' }, onclick: () => { opened = d.id; error = null; removing = null; update(); } },
+      h('span', { class: 'device-icon' }, icon(kindIcon(d.kind))),
+      h('span', { class: 'col grow', style: { minWidth: '0' } }, h('span', { class: 'ellipsis' }, d.name), rowStatus(d)),
+      icon('chevronRight'));
+  }
+
+  function timeInput(value, onChange) {
+    const input = h('input', { type: 'time', class: 'time', value });
+    input.addEventListener('change', () => input.value && onChange(input.value));
+    return input;
+  }
+
+  function card(d) {
+    const parts = sections(d);
+    const who = [];
+    if (parts.includes('receive')) {
+      who.push(switchRow(tr('Получать сердечки'), (d.capabilities || []).includes('receive'), (on) => change(d, { capabilities: on ? ['receive'] : [] })));
+    }
+    if (parts.includes('does')) {
+      const may = (c) => !Array.isArray(d.requested_capabilities) || d.requested_capabilities.includes(c);
+      const has = (c) => (d.capabilities || []).includes(c);
+      const set = (c, on) => change(d, { capabilities: ['receive', 'send'].filter((x) => (x === c ? on : has(x))) });
+      who.push(switchRow(tr('Принимает сердечки'), has('receive'), (on) => set('receive', on), !may('receive')));
+      who.push(switchRow(tr('Отправляет сердечки'), has('send'), (on) => set('send', on), !may('send')));
+    }
+    if (parts.includes('who')) {
+      who.push(switchRow(tr('Кому-нибудь на свете'), d.accept_anyone ?? false, (on) => change(d, { accept_anyone: on })));
+      const quiet = d.quiet_hours;
+      who.push(switchRow(tr('Тихие часы'), !!quiet, (on) => change(d, { quiet_hours: on ? { from: '23:00', to: '08:00', tz: LOCAL_TZ } : null })));
+      if (quiet) {
+        who.push(h('div', { class: 'switch-row' },
+          h('span', null, tr('с')), timeInput(quiet.from, (from) => change(d, { quiet_hours: { ...quiet, from, tz: quiet.tz || LOCAL_TZ } })),
+          h('span', null, tr('до')), timeInput(quiet.to, (to) => change(d, { quiet_hours: { ...quiet, to, tz: quiet.tz || LOCAL_TZ } })),
+          quiet.tz && quiet.tz !== LOCAL_TZ && h('span', { class: 'note grow', style: { textAlign: 'right' } }, quiet.tz)));
+      }
+    }
+    if (parts.includes('book')) {
+      const value = Array.isArray(d.book) ? 'chosen' : d.book === 'close' ? 'close' : 'all';
+      const select = h('select', { class: 'language' },
+        h('option', { value: 'all', selected: value === 'all' }, tr('все из книги')),
+        h('option', { value: 'close', selected: value === 'close' }, tr('близкие')),
+        value === 'chosen' && h('option', { value: 'chosen', selected: true, disabled: true }, tr('выбранные на телефоне')));
+      select.addEventListener('change', () => change(d, { book: select.value }));
+      who.push(h('div', { class: 'switch-row' }, h('span', { class: 'grow' }, tr('Кто в списке')), select));
+    }
+    const nameInput = h('input', { class: 'name-input', maxlength: '64', value: d.name, 'aria-label': tr('Название') });
+    const rename = () => { const v = nameInput.value.trim(); if (v && v !== d.name) change(d, { name: v }); };
+    nameInput.addEventListener('change', rename);
+    nameInput.addEventListener('keydown', (e) => e.key === 'Enter' && nameInput.blur());
+
+    const till = pausedTill(d);
+    const footer = isTelegram(d) ? tr('В боте видна вся книга. Telegram у аккаунта один.')
+      : isComputer(d) ? tr('Это общее с другими твоими приложениями: поменяешь здесь — поменяется и на телефоне. Звук, число сердечек, спокойный режим и язык — только на этом компьютере.')
+      : isPhone(d) ? tr('На телефоне видна вся книга. Звук и вибрация — в настройках самого телефона.')
+      : parts.includes('who') ? tr('Сердечки от людей из книги приходят всегда, кроме тихих часов.') : null;
+    const sub = isTelegram(d) ? tr('Сообщением от бота') : isComputer(d) ? tr('По краям экрана этого компьютера') : isPhone(d) ? tr('Уведомлением на этот телефон') : null;
+    return h('div', { class: 'col', style: { gap: '14px' } },
+      h('button', { class: 'link-row', onclick: () => { opened = null; error = null; update(); } }, icon('chevronLeft'), h('span', null, tr('Устройства'))),
+      h('div', { class: 'row', style: { gap: '12px' } },
+        h('span', { class: 'hello-heart', style: { width: '46px', height: '46px' } }, icon(kindIcon(d.kind), 22)),
+        h('div', { class: 'col grow', style: { minWidth: '0' } },
+          h('div', { class: 'title ellipsis' }, d.name),
+          h('span', { class: 'note' }, cardStatus(d)))),
+      till && h('div', { class: 'pill', style: { alignSelf: 'flex-start', background: 'var(--heart-soft)', color: 'var(--heart-deep)' } },
+        tr('На паузе до {time} · снять можно на нём', { time: hhmm(till) })),
+      isTelegram(d) && d.blocked && h('div', { class: 'card small danger', style: { background: 'var(--danger-soft)', padding: '10px 12px' } },
+        tr('Бот заблокирован, поэтому сердечки не приходят. Разблокируй его в Telegram и включи «Получать сердечки».')),
+      h('div', { class: 'col', style: { gap: '6px' } },
+        h('div', { class: 'card' }, who.flatMap((x, i) => (i > 0 ? [h('hr'), x] : [x]))),
+        sub && note(sub + '.'),
+        footer && note(footer)),
+      field(tr('Название'), nameInput),
+      parts.includes('token') && h('div', { class: 'col', style: { gap: '6px' } },
+        tokenAsked
+          ? h('div', { class: 'row wrap', style: { gap: '8px' } },
+            h('span', { class: 'small grow' }, tr('Старый перестанет работать сразу, и «{name}» отключится, пока ты не вставишь новый в прошивку.', { name: d.name })),
+            h('button', { class: 'pill', onclick: () => { tokenAsked = false; update(); } }, tr('Отмена')),
+            h('button', { class: 'pill danger-fill', onclick: () => newToken(d) }, tr('Выпустить')))
+          : linkRow('copy', tr('Выпустить новый токен'), () => { tokenAsked = true; update(); }),
+        note(tr('Токен показывают один раз. Потерялся — выпусти новый: старый перестанет работать сразу, и новый надо будет вставить в прошивку.'))),
+      error && h('div', { class: 'small danger' }, error),
+      h('div', { class: 'col', style: { gap: '6px' } },
+        removing === d.id
+          ? h('div', { class: 'row wrap', style: { gap: '8px' } },
+            h('button', { class: 'pill', onclick: () => { removing = null; update(); } }, tr('Нет')),
+            h('button', { class: 'pill danger-fill', onclick: () => removeDevice(d) }, removalWord(d)))
+          : h('button', { class: 'link-row danger', onclick: () => { removing = d.id; update(); } }, h('span', null, removalWord(d))),
+        removalNote(d) && note(removalNote(d))));
+  }
+
   function update() {
     const made = m.createdDevice;
-    form.hidden = !!made;
+    const shown = opened && devices?.find((d) => d.id === opened);
+    page.hidden = !!made || !!shown;
+    cardBox.fill(!made && shown && card(shown));
     if (made) {
       const copyButton = h('button', { class: 'primary grow' }, icon('copy'), tr('Скопировать токен'));
       copyButton.addEventListener('click', async () => {
@@ -263,21 +410,15 @@ function devicesTab() {
       switchRow(tr('Отправляет сердечки'), sends, (v) => { sends = v; update(); }));
     button.disabled = !(name.value.trim() && (receives || sends) && !busy);
     button.textContent = busy ? tr('Подключаем…') : tr('Подключить устройство');
-    errorBox.fill(error && h('div', { class: 'small danger' }, error));
+    errorBox.fill(!shown && error && h('div', { class: 'small danger' }, error));
+    addBox.fill(adding ? form : h('button', { class: 'link-row', onclick: () => { adding = true; update(); } }, h('span', null, tr('+ Подключить свою плату'))));
     listBox.fill(
       failed && h('div', { class: 'small danger' }, tr('Не получилось загрузить устройства')),
-      devices && devices.length > 0 && h('div', { class: 'col', style: { gap: '6px' } },
-        caption(tr('Подключены')),
-        h('div', { class: 'card' }, devices.map((d, i) => h('div', null,
-          i > 0 && h('hr'),
-          h('div', { class: 'row device' },
-            h('div', { class: 'col grow' },
-              h('span', { class: 'ellipsis' }, d.name),
-              h('span', { class: 'note' }, details(d))),
-            removing === d.id
-              ? [h('button', { class: 'pill', onclick: () => { removing = null; update(); } }, tr('Нет')),
-                h('button', { class: 'pill danger-fill', onclick: () => removeDevice(d.id) }, tr('Отключить'))]
-              : h('button', { class: 'icon-button faint', title: tr('Отключить'), 'aria-label': tr('Отключить'), onclick: () => { removing = d.id; update(); } }, icon('trash'))))))));
+      devices && devices.length === 0 && note(tr('Пока ни одного.')),
+      devices && h('div', { class: 'col', style: { gap: '16px' } }, groups(devices).map(([group, list]) => h('div', { class: 'col', style: { gap: '6px' } },
+        caption(group === 'apps' ? tr('Приложения') : tr('Часы, лампы, платы')),
+        h('div', { class: 'card' }, list.map((d, i) => h('div', null, i > 0 && h('hr'), row(d)))),
+        group === 'apps' && note(tr('Входят под твоим аккаунтом, токена у них нет.'))))));
   }
 
   update();
