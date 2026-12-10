@@ -9,6 +9,7 @@ import { Stream } from './stream.js';
 import { settings, save, FOREVER } from './settings.js';
 import { tr } from './i18n.js';
 import { colorFor, palette, closeContacts, closeFull, anyoneWait, STAR_COLOR } from './lib.js';
+import { anyoneSentAfter429 } from './limits.js';
 
 const DEFAULT_EMOJI_COUNT = 40;
 
@@ -236,9 +237,8 @@ export async function sendToAnyone() {
   } catch (e) {
     if (!failed(e)) {
       if (e instanceof api.ApiError && e.status === 429) {
-        // Sent from another device this hour, at a time not known here:
-        // wait a whole hour from now, a little longer than needed.
-        settings.anyoneSentAt = Date.now() - 120_000;
+        // Sent from another device this hour: the server says how long is left.
+        settings.anyoneSentAt = anyoneSentAfter429(Date.now(), e.retryAfter);
         save();
         m.problem = null;
       } else {

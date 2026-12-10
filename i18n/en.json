@@ -213,6 +213,8 @@
   "Скопировать ссылку": "Copy link",
   "Скопировать токен": "Copy the token",
   "Скрыть пароль": "Hide password",
+  "Слишком много попыток, попробуй через минуту": "Too many attempts, try again in a minute",
+  "Слишком много попыток, попробуй через несколько минут": "Too many attempts, try again in a few minutes",
   "Слишком много попыток, попробуй через час": "Too many attempts, try again in an hour",
   "Слишком много попыток, попробуй чуть позже": "Too many attempts, try again a bit later",
   "Смайликов за раз": "Emoji at a time",

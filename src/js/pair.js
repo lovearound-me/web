@@ -81,7 +81,7 @@ function promises(caps) {
 
 function pairMessage(e) {
   if (e instanceof api.ApiError && e.status === 404) return tr('Такого кода нет или он устарел. Проверь цифры или попроси у устройства новый.');
-  if (e instanceof api.ApiError && e.status === 429) return tr('Слишком много попыток, попробуй через час');
+  if (e instanceof api.ApiError && e.status === 429) return api.apiMessage(e);
   return api.apiMessage(e);
 }
 

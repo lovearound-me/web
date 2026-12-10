@@ -3,12 +3,15 @@
 import { API, CLIENT } from './config.js';
 import { token } from './auth.js';
 import { tr } from './i18n.js';
+import { tooManyKey } from './limits.js';
 
 export class ApiError extends Error {
-  constructor(status, text) {
+  constructor(status, text, retryAfter = null) {
     super(text || `HTTP ${status}`);
     this.status = status;
     this.text = text || '';
+    /// A limit's wait in seconds (429), if the server said it.
+    this.retryAfter = retryAfter;
   }
   /// Signed out, or the session can no longer be used.
   get endsSession() {
@@ -47,7 +50,11 @@ async function request(method, path, body) {
       json = null;
     }
     // `code` is for programs; `error` is the same in words and may change.
-    if (!response.ok) throw new ApiError(response.status, json?.code || json?.error);
+    if (!response.ok) {
+      // The body's `retry_after`: a browser hides the Retry-After header.
+      const wait = Number(json?.retry_after ?? response.headers.get('Retry-After'));
+      throw new ApiError(response.status, json?.code || json?.error, Number.isFinite(wait) && wait > 0 ? wait : null);
+    }
     return json;
   }
   throw new ApiError(401, 'unauthorized');
@@ -91,6 +98,6 @@ export function apiMessage(e) {
   if (e.status === 404) return tr('Не нашли');
   if (e.text === 'too_many_close') return tr('Рядом уже 12 человек: сначала убери кого-нибудь.');
   if (e.status === 409) return tr('Уже есть в списке');
-  if (e.status === 429) return tr('Слишком много попыток, попробуй через час');
+  if (e.status === 429) return tr(tooManyKey(e.retryAfter));
   return tr('Сервер не ответил, попробуй ещё раз');
 }

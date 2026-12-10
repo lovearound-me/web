@@ -213,6 +213,8 @@
   "Скопировать ссылку": "Copier le lien",
   "Скопировать токен": "Copier le jeton",
   "Скрыть пароль": "Masquer le mot de passe",
+  "Слишком много попыток, попробуй через минуту": "Trop de tentatives, réessaie dans une minute",
+  "Слишком много попыток, попробуй через несколько минут": "Trop de tentatives, réessaie dans quelques minutes",
   "Слишком много попыток, попробуй через час": "Trop de tentatives, réessaie dans une heure",
   "Слишком много попыток, попробуй чуть позже": "Trop de tentatives, réessaie un peu plus tard",
   "Смайликов за раз": "Emojis à la fois",

@@ -213,6 +213,8 @@
   "Скопировать ссылку": "Bağlantıyı kopyala",
   "Скопировать токен": "Belirteci kopyala",
   "Скрыть пароль": "Şifreyi gizle",
+  "Слишком много попыток, попробуй через минуту": "Çok fazla deneme, bir dakika sonra tekrar dene",
+  "Слишком много попыток, попробуй через несколько минут": "Çok fazla deneme, birkaç dakika sonra tekrar dene",
   "Слишком много попыток, попробуй через час": "Çok fazla deneme, bir saat sonra tekrar dene",
   "Слишком много попыток, попробуй чуть позже": "Çok fazla deneme, birazdan tekrar dene",
   "Смайликов за раз": "Bir seferde emoji",
