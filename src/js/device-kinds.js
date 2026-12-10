@@ -41,7 +41,7 @@ export function pausedTill(d, now = new Date()) {
   return at && at > now ? at : null;
 }
 
-const does = (d) => ({ key: receives(d) && sends(d) ? 'принимает и отправляет' : receives(d) ? tr('принимает') : sends(d) ? tr('отправляет') : tr('не принимает') });
+const does = (d) => ({ key: receives(d) && sends(d) ? tr('принимает и отправляет') : receives(d) ? tr('принимает') : sends(d) ? tr('отправляет') : tr('не принимает') });
 
 /// What follows «<kind name> · »: `{key, args?, danger?, ok?}`.
 /// `opts`: `now`, `hhmm(date)`, `ago(date)` (the page's own formatters).
