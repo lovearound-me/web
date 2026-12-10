@@ -285,8 +285,8 @@ function devicesTab() {
     try {
       const { token } = await api.newDeviceToken(d.id);
       showCreatedDevice(d.name, token);
-    } catch {
-      error = tr('Не получилось, попробуй ещё раз');
+    } catch (e) {
+      error = e instanceof api.ApiError && (e.text === 'no_token' || e.status === 429) ? api.apiMessage(e) : tr('Не получилось, попробуй ещё раз');
       update();
     }
   }

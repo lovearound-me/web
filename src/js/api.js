@@ -95,6 +95,7 @@ export function apiMessage(e) {
   if (e.status === 400 && e.text === 'code') return tr('Не похоже на ссылку-приглашение');
   if (e.text === 'book_full') return tr('В списке уже 200 человек');
   if (e.text === 'too_many_devices') return tr('Устройств уже много, отключи лишние');
+  if (e.text === 'no_token') return tr('Подключи заново по коду');
   if (e.status === 404) return tr('Не нашли');
   if (e.text === 'too_many_close') return tr('Рядом уже 12 человек: сначала убери кого-нибудь.');
   if (e.status === 409) return tr('Уже есть в списке');

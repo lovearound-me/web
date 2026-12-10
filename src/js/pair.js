@@ -68,7 +68,7 @@ function forgetCode() {
   }
 }
 
-const KIND_ICONS = { watch: 'watch', lamp: 'lamp' };
+const KIND_ICONS = { watch: 'watch', watchos: 'watch', wearos: 'watch', lamp: 'lamp', toy: 'lamp' };
 
 /// What the card promises, from what the device asked for. The server holds
 /// the device to it: without `send` it can't read the people either.
