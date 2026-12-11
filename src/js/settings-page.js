@@ -9,7 +9,7 @@ import { SITE, DOWNLOADS, VERSION } from './config.js';
 import * as api from './api.js';
 import { kindInfo, statusLine, sections, removal, groups, pausedTill, isPhone, isComputer, isTelegram, isWatch } from './device-kinds.js';
 import * as auth from './auth.js';
-import { m, changed, isPaused, pauseText, pause, resume, setAcceptAnyone, setReceiveHere, playEffect, signOut, deleteAccount, addDevice, forgetCreatedDevice, showCreatedDevice, accountChanged, reload } from './model.js';
+import { m, changed, isPaused, pauseText, pause, resume, setAcceptAnyone, setReceiveHere, playEffect, signOut, deleteAccount, addDevice, forgetCreatedDevice, showCreatedDevice, accountChanged, reload, openVerify } from './model.js';
 import { slot, avatar, caption, note, field, switchRow, linkRow, inviteRow, swatchPicker, iconButton, banner } from './ui.js';
 import { go } from './router.js';
 
@@ -624,11 +624,14 @@ function accountTab(scrollToMethods = false) {
   });
 
   const accountCard = slot('div', { class: 'row card', style: { gap: '12px', padding: '12px' } });
+  // An email and a password, the address not confirmed yet: the link again.
+  const verifyRow = slot('div', { class: 'col' });
   const ways = methodsSection();
   const invite = slot('div', { class: 'col', style: { gap: '6px' } });
   const removal = slot('div', { class: 'col', style: { gap: '8px' } });
   const box = h('div', { class: 'col', style: { gap: '18px' } },
     accountCard,
+    verifyRow,
     done && mergedLine(done),
     ways.el,
     invite,
@@ -646,6 +649,8 @@ function accountTab(scrollToMethods = false) {
         h('span', { class: 'ellipsis strong' }, m.email || 'Apple ID'),
         h('span', { class: 'note' }, methods.length ? tr('Вход через {ways}', { ways: waysText(methods) }) : tr('Книга хранится в аккаунте'))),
       h('button', { class: 'small-button', onclick: () => signOut() }, tr('Выйти')));
+    verifyRow.fill(auth.needsVerify() && banner('mail', tr('Почта не подтверждена'),
+      h('button', { class: 'pill strong', onclick: openVerify }, tr('Подтвердить'))));
     ways.update();
     invite.fill(
       inviteRow(),

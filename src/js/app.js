@@ -16,6 +16,7 @@ import { bookScreen } from './book.js';
 import { settingsScreen } from './settings-page.js';
 import { signInScreen, WAY_NAMES } from './signin.js';
 import { pairScreen, takeCode } from './pair.js';
+import { verifyScreen } from './verify.js';
 
 const app = document.getElementById('app');
 const TITLE = 'Love Around';
@@ -42,6 +43,7 @@ function keyOf(r) {
   if (!m.ready) return 'loading';
   if (m.sdkFailed) return 'offline';
   if (!m.signedIn) return 'signin';
+  if (m.verify) return 'verify';
   if (r.name === 'add') return `add/${r.invite ?? ''}`;
   if (r.name === 'book') return `book/${r.adding ? 'new' : r.id ?? ''}`;
   if (r.name === 'settings') return `settings/${r.tab}`;
@@ -60,6 +62,7 @@ function build(key, r) {
     };
   }
   if (key === 'signin') return signInScreen();
+  if (key === 'verify') return verifyScreen();
   if (r.name === 'add') {
     const form = contactForm({ invite: r.invite, onBack: () => go('#/', true), onAdded: () => go('#/', true) });
     return { el: h('div', { class: 'page add' }, form.el), update() {}, focus: form.focus };
@@ -78,7 +81,7 @@ const main = h('main', { class: 'main' });
 app.append(top, offlineLine, main);
 
 function drawTop(r) {
-  if (!m.signedIn) {
+  if (!m.signedIn || m.verify) {
     top.hidden = true;
     return;
   }
@@ -121,8 +124,8 @@ function render() {
   app.classList.toggle('wide', key === 'board');
   drawTop(r);
   offlineLine.replaceChildren();
-  if (m.signedIn && m.offline) offlineLine.append(banner('wifiOff', tr('Нет связи с сервером, сигналы сейчас не приходят. Переподключаемся…')));
-  const way = m.signedIn && r.name !== 'settings' && auth.wayHint();
+  if (m.signedIn && m.offline && !m.verify) offlineLine.append(banner('wifiOff', tr('Нет связи с сервером, сигналы сейчас не приходят. Переподключаемся…')));
+  const way = m.signedIn && !m.verify && r.name !== 'settings' && auth.wayHint();
   if (way) offlineLine.append(wayBanner(way));
   markTab();
 }
@@ -178,7 +181,7 @@ addEventListener('pointerdown', wakeSound, { once: true, capture: true });
 addEventListener('keydown', wakeSound, { once: true, capture: true });
 
 addEventListener('keydown', (e) => {
-  if (e.key !== 'Escape' || !m.signedIn) return;
+  if (e.key !== 'Escape' || !m.signedIn || m.verify) return;
   const r = route();
   if (r.name === 'add' || r.name === 'settings') go('#/');
   else if (r.name === 'pair') go('#/settings/devices');

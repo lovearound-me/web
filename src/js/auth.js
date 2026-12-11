@@ -52,14 +52,74 @@ export async function signInWithEmail(email, password) {
     // With email enumeration protection on, a wrong password and a missing
     // account are the same "invalid credential": try making the account.
     if (e.code !== 'auth/user-not-found' && e.code !== 'auth/invalid-credential' && e.code !== 'auth/invalid-login-credentials') throw e;
+    // Marked before making it: Firebase says who is signed in before this resolves.
+    justMade = true;
     try {
       await sdk.createUserWithEmailAndPassword(auth, email, password);
     } catch (made) {
+      justMade = false;
       // The account is there, so it was the password.
       throw made.code === 'auth/email-already-in-use' ? Object.assign(new Error(), { code: 'auth/wrong-password' }) : made;
     }
+    // The link to confirm the address. Not sent (offline, too many tries):
+    // the screen after this has «Отправить ещё раз».
+    await sendVerification().catch(() => {});
   }
   await linkPending();
+}
+
+// ---- confirming the address ---------------------------------------------------------
+//
+// An account made here with an email and a password gets Firebase's email with
+// a link; Google and Apple give addresses already confirmed. The server will
+// refuse an unconfirmed one with 403 email_not_verified (api.js), never 401.
+
+let justMade = false;
+
+/// The account was made just now, by signInWithEmail: once.
+export function takeJustMade() {
+  const made = justMade;
+  justMade = false;
+  return made;
+}
+
+/// An email and a password, and the address not confirmed yet.
+export const needsVerify = (u = user()) => !!u && !u.emailVerified && methods(u).some((w) => w.id === PROVIDERS.password);
+
+/// Firebase lets a few of these through, then says too-many-requests: one a
+/// minute from here, kept across reloads.
+const SENT_KEY = 'lovearound.verifySent';
+export const RESEND_AFTER = 60_000;
+
+export function lastVerifySent() {
+  try {
+    return Number(localStorage.getItem(SENT_KEY)) || 0;
+  } catch {
+    return 0;
+  }
+}
+
+/// The email with the link, in the page's language.
+export async function sendVerification() {
+  const u = user();
+  if (!u) throw Object.assign(new Error('signed out'), { code: 'signed-out' });
+  try {
+    localStorage.setItem(SENT_KEY, String(Date.now()));
+  } catch {
+    // Private mode: the wait lasts until a reload.
+  }
+  await sdk.sendEmailVerification(u);
+}
+
+/// After the link: true once Firebase says the address is confirmed, with a
+/// fresh ID token that says so too (the old one keeps email_verified false).
+export async function checkVerified() {
+  const u = user();
+  if (!u) return false;
+  await u.reload();
+  if (!u.emailVerified) return false;
+  await u.getIdToken(true);
+  return true;
 }
 
 function googleProvider() {

@@ -17,7 +17,17 @@ export class ApiError extends Error {
   get endsSession() {
     return this.status === 401;
   }
+  /// The account's email and password are fine, the address isn't confirmed yet.
+  get notVerified() {
+    return this.status === 403 && this.text === 'email_not_verified';
+  }
 }
+
+/// Told of every 403 email_not_verified, whoever made the call (model.js).
+let onNotVerified = () => {};
+export const whenNotVerified = (fn) => {
+  onNotVerified = fn;
+};
 
 async function request(method, path, body) {
   for (let attempt = 0; attempt < 2; attempt++) {
@@ -53,7 +63,9 @@ async function request(method, path, body) {
     if (!response.ok) {
       // The body's `retry_after`: a browser hides the Retry-After header.
       const wait = Number(json?.retry_after ?? response.headers.get('Retry-After'));
-      throw new ApiError(response.status, json?.code || json?.error, Number.isFinite(wait) && wait > 0 ? wait : null);
+      const error = new ApiError(response.status, json?.code || json?.error, Number.isFinite(wait) && wait > 0 ? wait : null);
+      if (error.notVerified) onNotVerified();
+      throw error;
     }
     return json;
   }
@@ -91,6 +103,7 @@ export function apiMessage(e) {
   if (!(e instanceof ApiError)) return tr('Сервер не ответил, попробуй ещё раз');
   if (e.status === 0) return tr('Нет связи, проверь интернет');
   if (e.status === 401) return tr('Нужно войти заново');
+  if (e.notVerified) return tr('Сначала подтверди почту');
   if (e.text === 'own_code') return tr('Это твоя собственная ссылка');
   if (e.status === 400 && e.text === 'code') return tr('Не похоже на ссылку-приглашение');
   if (e.text === 'book_full') return tr('В списке уже 200 человек');

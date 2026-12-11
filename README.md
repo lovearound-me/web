@@ -46,7 +46,7 @@ page's origin by CORS (`WEB_ORIGINS`).
 | `model.js` | the state; screens redraw when it changes |
 | `settings.js` | what stays in this browser |
 | `overlay.js` | the glow, the emoji and the chime |
-| `home.js`, `book.js`, `settings-page.js`, `signin.js` | the screens; `ui.js` and `lib.js` shared |
+| `home.js`, `book.js`, `settings-page.js`, `signin.js`, `verify.js` | the screens («Проверь почту»: an email sign-up confirms its address by a link); `ui.js` and `lib.js` shared |
 | `router.js`, `app.js` | `#/…` addresses, the shell, startup |
 | `i18n/<lang>.json` | the texts in 14 languages, keyed by the Russian text as in the apps |
 | `build.py` | checks the dictionaries and writes `public/` |

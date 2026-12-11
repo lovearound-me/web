@@ -34,6 +34,10 @@ export const m = {
   createdDevice: null,
   /// A signal came while the tab was hidden; it plays on coming back.
   pending: false,
+  /// «Проверь почту» is up: 'soft' (just made, or from Settings: «Позже» goes
+  /// on) or 'needed' (the server said 403 email_not_verified: nothing works
+  /// until the link is pressed). null otherwise.
+  verify: null,
 };
 
 const listeners = new Set();
@@ -91,6 +95,8 @@ export function sessionChanged(user) {
     m.email = auth.shownEmail(user);
     if (fresh) {
       m.problem = null;
+      // Made just now with an email and a password: the link went out.
+      if (auth.takeJustMade() && auth.needsVerify(user)) m.verify = 'soft';
       connectionChanged(false);
       stream.start(takesAnyone());
       reload();
@@ -106,8 +112,37 @@ function clearSession() {
   offlineGen++;
   Object.assign(m, {
     signedIn: false, email: null, inviteUrl: null, contacts: [], loaded: false,
-    offline: false, createdDevice: null, sent: null, pending: false, anyoneSending: false,
+    offline: false, createdDevice: null, sent: null, pending: false, anyoneSending: false, verify: null,
   });
+}
+
+// ---- confirming the address ------------------------------------------------------
+
+/// The server refused the account until its address is confirmed: the
+/// screen comes up and the socket rests until then.
+api.whenNotVerified(() => {
+  if (!m.signedIn || m.verify === 'needed') return;
+  stream.stop();
+  set({ verify: 'needed', problem: null });
+});
+
+/// «Подтвердить» in Settings: the same screen, with «Позже».
+export const openVerify = () => set({ verify: 'soft' });
+
+/// «Позже»: on to the app (only while the server doesn't ask for it).
+export function laterVerify() {
+  if (m.verify === 'soft') set({ verify: null });
+}
+
+/// Confirmed, with a fresh token: everything starts again if it had stopped.
+export function verified() {
+  const was = m.verify;
+  m.verify = null;
+  if (was === 'needed' && m.signedIn) {
+    stream.start(takesAnyone());
+    reload();
+  }
+  changed();
 }
 
 /// The ways in changed (added, removed, merged): the address shown may too.
