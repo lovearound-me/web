@@ -1,7 +1,8 @@
 // «Проверь почту»: an account made with an email and a password confirms the
-// address by the link in Firebase's email. Shown once right after making the
-// account, with «Позже»; from Settings, the same; and whenever the server
-// answers 403 email_not_verified, without «Позже», since nothing works then.
+// address by the link in Firebase's email. Shown right after making the
+// account, at every sign-in or load until the address is confirmed, and
+// whenever the server answers 403 email_not_verified: without «Позже», the
+// app waits for it. From Settings (a way in added later), with «Позже».
 //
 // «Я подтвердил(а)» reloads the account and takes a fresh ID token (the old
 // one still says email_verified: false). Coming back to the tab checks too,
@@ -60,7 +61,7 @@ export function verifyScreen() {
 
   function update() {
     const address = m.email || auth.user()?.email || '';
-    const text = m.verify === 'needed'
+    const text = !m.verifyMade
       ? tr('Осталось подтвердить почту: нажми ссылку в письме, которое пришло на {email}.', { email: '\u0000' })
       : tr('Отправили письмо на {email}. Нажми ссылку в нём, чтобы подтвердить, что почта твоя.', { email: '\u0000' });
     // The address stands out: it is the thing to check.
@@ -98,14 +99,21 @@ export function verifyScreen() {
       laterButton));
 
   // Another account's screen, or none: no countdown, no listener left behind.
+  let gone = false;
   const leave = () => {
+    gone = true;
     clearInterval(ticker);
     document.removeEventListener('visibilitychange', back);
   };
 
-  // Needed, and no email from this browser lately (an account made before
-  // there were any): one goes now.
-  if (m.verify === 'needed' && Date.now() - auth.lastVerifySent() > 3600_000) resend(true);
+  // Needed: maybe confirmed already elsewhere (Firebase's copy here is
+  // older), so a quiet look first. Still not, and no email from this browser
+  // lately (an account made before there were any): one goes now.
+  if (m.verify === 'needed') {
+    check(true).then(() => {
+      if (m.verify && !gone && Date.now() - auth.lastVerifySent() > 3600_000) resend(true);
+    });
+  }
 
   update();
   return { el, update, leave };

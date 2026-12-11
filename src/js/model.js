@@ -34,10 +34,13 @@ export const m = {
   createdDevice: null,
   /// A signal came while the tab was hidden; it plays on coming back.
   pending: false,
-  /// «Проверь почту» is up: 'soft' (just made, or from Settings: «Позже» goes
-  /// on) or 'needed' (the server said 403 email_not_verified: nothing works
-  /// until the link is pressed). null otherwise.
+  /// «Проверь почту» is up: 'needed' (signed in with an email and a password
+  /// not confirmed yet, or the server said 403 email_not_verified: nothing
+  /// goes on until the link is pressed) or 'soft' (from Settings, with
+  /// «Позже»). null otherwise.
   verify: null,
+  /// The account was made just now: the screen says the email went out.
+  verifyMade: false,
 };
 
 const listeners = new Set();
@@ -95,11 +98,17 @@ export function sessionChanged(user) {
     m.email = auth.shownEmail(user);
     if (fresh) {
       m.problem = null;
-      // Made just now with an email and a password: the link went out.
-      if (auth.takeJustMade() && auth.needsVerify(user)) m.verify = 'soft';
-      connectionChanged(false);
-      stream.start(takesAnyone());
-      reload();
+      // An email and a password, the address not confirmed: «Проверь почту»
+      // first, without «Позже» (made just now, or before there was any). The
+      // book and the socket wait for it; verified() starts them.
+      m.verifyMade = auth.takeJustMade();
+      if (auth.needsVerify(user)) {
+        m.verify = 'needed';
+      } else {
+        connectionChanged(false);
+        stream.start(takesAnyone());
+        reload();
+      }
     }
   } else if (m.signedIn) {
     clearSession();
@@ -112,7 +121,7 @@ function clearSession() {
   offlineGen++;
   Object.assign(m, {
     signedIn: false, email: null, inviteUrl: null, contacts: [], loaded: false,
-    offline: false, createdDevice: null, sent: null, pending: false, anyoneSending: false, verify: null,
+    offline: false, createdDevice: null, sent: null, pending: false, anyoneSending: false, verify: null, verifyMade: false,
   });
 }
 
@@ -139,6 +148,7 @@ export function verified() {
   const was = m.verify;
   m.verify = null;
   if (was === 'needed' && m.signedIn) {
+    connectionChanged(false);
     stream.start(takesAnyone());
     reload();
   }
