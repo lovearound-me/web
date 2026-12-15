@@ -57,6 +57,7 @@ export function verifyScreen() {
   const confirmButton = h('button', { class: 'primary', onclick: () => check() });
   const resendButton = h('button', { class: 'secondary', onclick: () => resend() });
   const laterButton = h('button', { type: 'button', class: 'link', onclick: laterVerify }, tr('Позже'));
+  const spacer = h('span', { class: 'grow' });
   const say = slot();
 
   function update() {
@@ -74,7 +75,8 @@ export function verifyScreen() {
     resendButton.textContent = left > 0
       ? tr('Отправить ещё раз через {time}', { time: `0:${String(Math.ceil(left / 1000)).padStart(2, '0')}` })
       : tr('Отправить ещё раз');
-    laterButton.hidden = m.verify !== 'soft';
+    // Alone, without «Позже», the way out is in the middle like the rest.
+    laterButton.hidden = spacer.hidden = m.verify !== 'soft';
     say.fill(message && (message.ok
       ? h('div', { class: 'notice center small' }, message.text)
       : h('div', { class: 'error', role: 'alert' }, icon('alert', 14), h('span', null, message.text))));
@@ -93,9 +95,9 @@ export function verifyScreen() {
       lead),
     h('div', { class: 'col', style: { gap: '8px' } }, confirmButton, resendButton, say),
     h('div', { class: 'note center' }, tr('Письма нет? Загляни в «Спам».')),
-    h('div', { class: 'row', style: { fontSize: '13px' } },
+    h('div', { class: 'row', style: { fontSize: '13px', justifyContent: 'center' } },
       h('button', { type: 'button', class: 'muted', onclick: () => signOut() }, tr('Не та почта? Выйти')),
-      h('span', { class: 'grow' }),
+      spacer,
       laterButton));
 
   // Another account's screen, or none: no countdown, no listener left behind.
