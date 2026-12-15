@@ -1,7 +1,7 @@
 // Where things are. The API can be pointed elsewhere for local runs only:
 // http://localhost:8000/?api=http://localhost:8080 (kept for the tab).
 
-export const VERSION = '0.1.0';
+export const VERSION = '0.2.0';
 /// Sent as `X-Client`, so the server logs which client sent what.
 export const CLIENT = `web/${VERSION}`;
 export const SITE = 'https://lovearound.me';
