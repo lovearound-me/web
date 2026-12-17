@@ -250,7 +250,7 @@ input[type=range]:disabled { opacity: .5; }
 .tile:hover { transform: translateY(-2px); }
 .tile:active { transform: scale(.98); }
 .tile.big {
-  height: 188px; padding: 16px; border-radius: 22px; min-width: 0;
+  height: 188px; padding: 14px 16px; border-radius: 22px; min-width: 0;
   display: flex; flex-direction: column; align-items: center; justify-content: center; gap: 10px;
   background: color-mix(in srgb, var(--ring) 9%, var(--paper));
   box-shadow: 0 0 0 1px color-mix(in srgb, var(--ring) 22%, transparent);
@@ -271,7 +271,7 @@ input[type=range]:disabled { opacity: .5; }
 .tile-name { font-size: 17px; font-weight: 600; max-width: 100%; }
 .tile.big .tile-name { white-space: normal; text-align: center; line-height: 1.25; display: -webkit-box; -webkit-line-clamp: 2; line-clamp: 2; -webkit-box-orient: vertical; overflow: hidden; overflow-wrap: anywhere; }
 .tile.add span { white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
-.tile-hint { font-size: 13px; min-height: 18px; color: var(--muted); }
+.tile-hint { font-size: 13px; line-height: 18px; min-height: 18px; text-align: center; color: var(--muted); }
 .tile.sent .tile-hint { color: var(--deep); font-weight: 700; }
 .tile.anyone { --ring: var(--star); --deep: var(--star); }
 .tile.anyone .tile-avatar { box-shadow: none; background: linear-gradient(135deg, var(--anyone-1), var(--anyone-2), var(--anyone-3)); color: var(--star); }

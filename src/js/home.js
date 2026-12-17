@@ -1,11 +1,11 @@
 // The first screen: who you are thinking of, in one tap. Ported from the
 // Windows app's popover.
 
-import { h, icon, closeContacts, otherContacts, contactsByName, colorFor, anyoneWait, peopleCount, firstLetter, contains, startDrag } from './lib.js';
+import { h, icon, closeContacts, otherContacts, contactsByName, colorFor, peopleCount, firstLetter, contains, startDrag } from './lib.js';
 import { tr } from './i18n.js';
 import { settings, save } from './settings.js';
 import { DOWNLOADS } from './config.js';
-import { m, send, sendToAnyone, isPaused, pauseText, resume, moveCircle } from './model.js';
+import { m, send, sendToAnyone, anyoneWait, isPaused, pauseText, resume, moveCircle } from './model.js';
 import { slot, avatar, caption, banner, linkRow, searchField, inviteRow, shareButton } from './ui.js';
 import { go } from './router.js';
 
@@ -145,7 +145,6 @@ function circlesView() {
   }
 
   function update() {
-    const now = Date.now();
     const close = closeContacts(m);
     const seen = new Set();
     close.forEach((contact, index) => {
@@ -176,7 +175,7 @@ function circlesView() {
 
     // "Кому-нибудь на свете": one signal an hour to a random person online.
     // The ring fills back up over the hour.
-    const wait = anyoneWait(now);
+    const wait = anyoneWait.minutes();
     const help = wait != null
       ? tr('Кому-нибудь на свете: снова через {n} мин', { n: wait })
       : tr('Кому-нибудь на свете: сигнал уйдёт случайному человеку, раз в час. Он не узнает, от кого.');
@@ -193,14 +192,14 @@ function circlesView() {
       wait != null && h('circle', { cx: '25', cy: '25', r: String(r), fill: 'none', stroke: 'var(--star)', 'stroke-width': '3', 'stroke-linecap': 'round', 'stroke-dasharray': `${length * progress} ${length}` }));
     anyone.replaceChildren(ring, icon('sparkles', 21));
 
-    captionLine.fill(captionText(close, now));
+    captionLine.fill(captionText(close));
   }
 
-  function captionText(close, now) {
+  function captionText(close) {
     // "Улетело" only right after: later in the hour it would be stale.
-    const justSent = settings.anyoneSentAt != null && now - settings.anyoneSentAt < 120_000;
+    const justSent = anyoneWait.justSent();
     if (hovered === ANYONE || (hovered == null && m.sent == null && justSent)) {
-      const wait = anyoneWait(now);
+      const wait = anyoneWait.minutes();
       const text = justSent ? tr('Улетело кому-то ♥') : wait != null ? tr('Кому-нибудь — через {n} мин', { n: wait }) : tr('Кому-нибудь на свете');
       return h('span', { class: 'muted' }, text);
     }

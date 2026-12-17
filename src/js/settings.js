@@ -23,7 +23,6 @@ const DEFAULTS = {
   /// "Получать сердечки в этом браузере": off, no signal shows here and the
   /// stream asks for none to anyone; sending still works.
   receiveHere: true,
-  anyoneSentAt: null,
   lastSent: {},
   pausedUntil: null,
   language: '',
@@ -31,10 +30,15 @@ const DEFAULTS = {
   webNoteSeen: false,
 };
 
+/// Where versions before anyone-wait.js kept it.
+export let olderAnyoneSentAt = null;
+
 function load() {
   try {
     const saved = JSON.parse(localStorage.getItem(KEY) || '{}');
-    const { contactColors, ...rest } = saved && typeof saved === 'object' ? saved : {}; // kept on the server now
+    // The colors are kept on the server now, the hour of a signal to anyone in anyone-wait.js.
+    const { contactColors, anyoneSentAt, ...rest } = saved && typeof saved === 'object' ? saved : {};
+    olderAnyoneSentAt ??= anyoneSentAt;
     return { ...DEFAULTS, ...rest };
   } catch {
     return { ...DEFAULTS };

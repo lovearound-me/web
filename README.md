@@ -15,6 +15,9 @@ As the apps do, with a tab in place of the tray:
 
 - "О ком ты сейчас думаешь?": "Кому-нибудь на свете", the close ones'
   circles, then everyone else; a tap sends the heart.
+  After one to anyone its circle waits out the hour, whichever device sent it:
+  the server says how long on the socket (`limits`), and every open tab shows
+  the same. "Улетело" is only for one sent from this browser.
 - The book: add someone by their invite link or code, name, color, a circle
   at the top or not, drag to reorder (on a phone: hold, then drag), remove.
   Your own invite link to copy or share. `app.lovearound.me/i/<code>` and
@@ -45,6 +48,7 @@ page's origin by CORS (`WEB_ORIGINS`).
 | `auth.js`, `api.js`, `stream.js` | Firebase Auth, the `/v1` client, `WS /v1/stream` |
 | `model.js` | the state; screens redraw when it changes |
 | `settings.js` | what stays in this browser |
+| `anyone-wait.js` | the hour between signals to anyone, one for all the tabs; `tests/anyone-wait.test.mjs` |
 | `overlay.js` | the glow, the emoji and the chime |
 | `home.js`, `book.js`, `settings-page.js`, `signin.js`, `verify.js` | the screens («Проверь почту»: an email sign-up confirms its address by a link); `ui.js` and `lib.js` shared |
 | `router.js`, `app.js` | `#/…` addresses, the shell, startup |

@@ -176,13 +176,6 @@ export const closeFull = (m) => closeContacts(m).length >= MAX_CLOSE;
 /// New contacts start among the close ones while there is room.
 export const newContactIsClose = (m) => !closeFull(m);
 
-/// Whole minutes until the next signal to anyone, or null if it can go now.
-export function anyoneWait(now = Date.now()) {
-  if (settings.anyoneSentAt == null) return null;
-  const left = settings.anyoneSentAt + 3600_000 - now;
-  return left > 0 ? Math.ceil(left / 60_000) : null;
-}
-
 export const peopleCount = (n) => trn('{n} человек', n);
 
 export const firstLetter = (label) => (Array.from(label.trim())[0] ?? '♥').toUpperCase();

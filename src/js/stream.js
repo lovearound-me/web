@@ -9,11 +9,12 @@
 
 import { WS } from './config.js';
 import { streamTicket, ApiError } from './api.js';
+import { limitsSeconds } from './anyone-wait.js';
 
 const CONNECT_TIMEOUT = 20_000;
 
 export class Stream {
-  /// on: { online(up), sync(), signal(), authLost() }
+  /// on: { online(up), sync(), signal(), limits(seconds, openedAt), authLost() }
   constructor(on) {
     this.on = on;
     this.anyone = true;
@@ -32,12 +33,14 @@ export class Stream {
     addEventListener('pageshow', (e) => e.persisted && now());
 
     // A laptop that slept: the timers stood still, so a long gap between
-    // ticks means the socket is most likely dead without knowing it.
+    // ticks means the socket is most likely dead without knowing it. The
+    // clock set far forward or back looks the same, and then the new socket
+    // tells the wait for "Кому-нибудь" anew.
     let tick = Date.now();
     setInterval(() => {
       const gap = Date.now() - tick;
       tick = Date.now();
-      if (gap > 75_000 && this.running) this.restart();
+      if (Math.abs(gap) > 75_000 && this.running) this.restart();
     }, 5_000);
   }
 
@@ -138,6 +141,7 @@ export class Stream {
     this.fetching = false;
 
     const url = `${WS}/v1/stream?ticket=${encodeURIComponent(ticket)}${this.anyone ? '' : '&anyone=false'}`;
+    const openedAt = Date.now();
     let ws;
     try {
       ws = new WebSocket(url);
@@ -176,6 +180,9 @@ export class Stream {
         this.on.sync();
       } else if (msg.type === 'sync') {
         this.on.sync();
+      } else if (msg.type === 'limits') {
+        const seconds = limitsSeconds(msg);
+        if (seconds != null) this.on.limits(seconds, openedAt);
       } else if (msg.type === 'event') {
         // Unknown types and versions are ignored, so old clients survive new events.
         const event = msg.event || {};

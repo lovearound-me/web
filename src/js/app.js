@@ -5,7 +5,8 @@
 import { h, icon, darkQuery, inviteId } from './lib.js';
 import { tr } from './i18n.js';
 import { settings, reload as reloadSettings, STORAGE_KEY } from './settings.js';
-import { m, subscribe, changed, sessionChanged, settingsReloaded } from './model.js';
+import { m, subscribe, changed, sessionChanged, settingsReloaded, anyoneWait } from './model.js';
+import { ANYONE_KEYS } from './anyone-wait.js';
 import * as auth from './auth.js';
 import { wakeSound } from './overlay.js';
 import { banner, iconButton, contactForm } from './ui.js';
@@ -165,10 +166,18 @@ WIDE.addEventListener('change', schedule);
 setInterval(() => {
   if (document.visibilityState === 'visible' && m.signedIn) schedule();
 }, 10_000);
+// Its minutes at once when they change: a computer that woke may be an hour on.
+let minutes = null;
+setInterval(() => {
+  const now = anyoneWait.minutes();
+  if (now !== minutes && document.visibilityState === 'visible' && m.signedIn) schedule();
+  minutes = now;
+}, 1000);
 document.addEventListener('visibilitychange', () => document.visibilityState === 'visible' && schedule());
 
 // Another tab of the app changed the settings.
 addEventListener('storage', (e) => {
+  if (ANYONE_KEYS.includes(e.key)) changed();
   if (e.key !== STORAGE_KEY) return;
   const language = settings.language;
   reloadSettings();

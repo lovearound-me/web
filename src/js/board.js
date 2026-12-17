@@ -2,11 +2,11 @@
 // ones big. On a phone it is home.js, the apps' popover; the two share the
 // model, the strings and what a click does.
 
-import { h, icon, closeContacts, otherContacts, contactsByName, colorFor, anyoneWait, peopleCount, firstLetter, contains, startDrag } from './lib.js';
+import { h, icon, closeContacts, otherContacts, contactsByName, colorFor, peopleCount, firstLetter, contains, startDrag } from './lib.js';
 import { tr } from './i18n.js';
 import { settings, save } from './settings.js';
 import { DOWNLOADS } from './config.js';
-import { m, send, sendToAnyone, isPaused, pauseText, resume, moveCircle, setReceiveHere } from './model.js';
+import { m, send, sendToAnyone, anyoneWait, isPaused, pauseText, resume, moveCircle, setReceiveHere } from './model.js';
 import { slot, avatar, banner, searchField, inviteRow, shareButton, linkRow } from './ui.js';
 import { go } from './router.js';
 
@@ -132,7 +132,6 @@ function closeTiles() {
   }
 
   function update() {
-    const now = Date.now();
     const close = closeContacts(m);
     const seen = new Set();
     close.forEach((contact, index) => {
@@ -161,8 +160,8 @@ function closeTiles() {
     }
 
     // One signal an hour to a random person online; the ring fills back up.
-    const wait = anyoneWait(now);
-    const justSent = settings.anyoneSentAt != null && now - settings.anyoneSentAt < 120_000;
+    const wait = anyoneWait.minutes();
+    const justSent = anyoneWait.justSent();
     const help = wait != null
       ? tr('Кому-нибудь на свете: снова через {n} мин', { n: wait })
       : tr('Кому-нибудь на свете: сигнал уйдёт случайному человеку, раз в час. Он не узнает, от кого.');
@@ -180,7 +179,8 @@ function closeTiles() {
     anyone.replaceChildren(
       h('span', { class: 'tile-avatar' }, ring, icon('sparkles', 30)),
       h('span', { class: 'tile-name ellipsis' }, tr('Кому-нибудь на свете')),
-      h('span', { class: 'tile-hint' }, justSent ? tr('Улетело кому-то ♥') : wait != null ? tr('Кому-нибудь — через {n} мин', { n: wait }) : ''));
+      // The name is right above: of «Кому-нибудь — через 5 мин» only the time, in one line.
+      h('span', { class: 'tile-hint' }, justSent ? tr('Улетело кому-то ♥') : wait != null ? tr('Кому-нибудь — через {n} мин', { n: wait }).split(' — ').pop() : ''));
   }
 
   return { el, update };

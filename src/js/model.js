@@ -6,10 +6,10 @@ import * as api from './api.js';
 import * as auth from './auth.js';
 import * as overlay from './overlay.js';
 import { Stream } from './stream.js';
-import { settings, save, FOREVER } from './settings.js';
+import { settings, save, olderAnyoneSentAt, FOREVER } from './settings.js';
 import { tr } from './i18n.js';
-import { colorFor, palette, closeContacts, closeFull, anyoneWait, STAR_COLOR } from './lib.js';
-import { anyoneSentAfter429 } from './limits.js';
+import { colorFor, palette, closeContacts, closeFull, STAR_COLOR } from './lib.js';
+import { AnyoneWait } from './anyone-wait.js';
 
 const DEFAULT_EMOJI_COUNT = 40;
 
@@ -43,6 +43,9 @@ export const m = {
   verifyMade: false,
 };
 
+/// The hour between signals to anyone, one for all the tabs.
+export const anyoneWait = new AnyoneWait(undefined, undefined, olderAnyoneSentAt);
+
 const listeners = new Set();
 export const subscribe = (fn) => listeners.add(fn);
 export function changed() {
@@ -73,6 +76,10 @@ const stream = new Stream({
   online: (up) => connectionChanged(up),
   sync: () => reload(),
   signal: () => receive(),
+  limits: (seconds, openedAt) => {
+    anyoneWait.told(seconds, openedAt);
+    changed();
+  },
   authLost: () => signOut(tr('Нужно войти заново')),
 });
 
@@ -118,6 +125,8 @@ export function sessionChanged(user) {
 
 function clearSession() {
   stream.stop();
+  anyoneSend = null;
+  anyoneWait.clear();
   offlineGen++;
   Object.assign(m, {
     signedIn: false, email: null, inviteUrl: null, contacts: [], loaded: false,
@@ -267,24 +276,31 @@ export function send(contact) {
   );
 }
 
+/// The send to anyone on its way; signed out meanwhile, its answer is nobody's.
+let anyoneSend = null;
+
 /// "Кому-нибудь на свете": one random person online who takes them. The
 /// server accepts it even with nobody online, so "Улетело" is all the
 /// sender ever learns.
 export async function sendToAnyone() {
-  if (anyoneWait() != null || m.anyoneSending) return;
+  if (anyoneWait.minutes() != null || m.anyoneSending) return;
+  const startedAt = Date.now();
+  const own = (anyoneSend = {});
   set({ anyoneSending: true });
+  // What `limits` says meanwhile goes into anyoneWait by itself; a failure
+  // leaves that as it is.
   try {
     await api.signalAnyone();
-    settings.anyoneSentAt = Date.now();
-    save();
+    if (anyoneSend !== own) return;
+    anyoneWait.accepted(startedAt);
     m.problem = null;
     overlay.play({ color: STAR_COLOR, emoji: 'stars', count: DEFAULT_EMOJI_COUNT, calm: settings.calm, sound: false });
   } catch (e) {
+    if (anyoneSend !== own) return;
     if (!failed(e)) {
       if (e instanceof api.ApiError && e.status === 429) {
         // Sent from another device this hour: the server says how long is left.
-        settings.anyoneSentAt = anyoneSentAfter429(Date.now(), e.retryAfter);
-        save();
+        anyoneWait.refused(e.retryAfter);
         m.problem = null;
       } else {
         m.problem = tr('Не улетело, проверь интернет');
