@@ -12,6 +12,8 @@ import { go } from './router.js';
 const ANYONE = '★anyone';
 
 export function homeScreen() {
+  // Keep the confirmation and repeated taps on the same row until we return.
+  const lastSentAtOpening = { ...settings.lastSent };
   let query = '';
   const search = searchField((value) => {
     query = value;
@@ -38,15 +40,11 @@ export function homeScreen() {
         found.map(contactRow),
         found.length === 0 && h('div', { class: 'muted center', style: { padding: '14px 0' } }, tr('Никого с таким именем')));
     }
-    const others = otherContacts(m);
+    const others = otherContacts(m, lastSentAtOpening);
     if (others.length === 0) return null;
-    // A short book fits whole; a long one shows the recent few.
-    const shown = others.length <= 8 ? others : others.slice(0, 7);
     return h('div', { class: 'col', style: { gap: '2px' } },
-      h('div', { style: { padding: '0 10px 2px' } }, caption(shown.length < others.length ? tr('Недавние') : tr('Остальные'))),
-      shown.map(contactRow),
-      shown.length < others.length && h('div', { style: { padding: '0 6px' } },
-        linkRow('book', tr('Вся книга · {n}', { n: m.contacts.length }), () => go('#/book'))));
+      h('div', { style: { padding: '0 10px 2px' } }, caption(tr('Остальные'))),
+      others.map(contactRow));
   }
 
   function update() {

@@ -14,7 +14,8 @@ the same; settings (your own color, sound, pause…) live in this browser's
 As the apps do, with a tab in place of the tray:
 
 - "О ком ты сейчас думаешь?": "Кому-нибудь на свете", the close ones'
-  circles, then everyone else; a tap sends the heart.
+  circles, then everyone else on the same page, most recently sent to first.
+  A tap sends the heart. The order stays put until you return to the page.
   After one to anyone its circle waits out the hour, whichever device sent it:
   the server says how long on the socket (`limits`), and every open tab shows
   the same. "Улетело" is only for one sent from this browser.
@@ -63,6 +64,10 @@ python3 build.py            # public/: src/ plus the dictionaries
 python3 build.py --check    # what each language lacks or doesn't use
 cd public && python3 -m http.server 8000
 ```
+
+Run `node --test tests/*.test.mjs` for the unit tests. After building, run
+`node tests/home.mjs` with Playwright and Chromium installed to check the
+contact list offline.
 
 On `localhost` the API can be pointed at a local server:
 `http://localhost:8000/?api=http://localhost:8080`. Google sign-in needs
