@@ -71,12 +71,12 @@ function forgetCode() {
 const KIND_ICONS = { watch: 'watch', watchos: 'watch', wearos: 'watch', lamp: 'lamp', toy: 'lamp' };
 
 /// What the card promises, from what the device asked for. The server holds
-/// the device to it: without `send` it can't read the people either.
+/// the device to it.
 function promises(caps) {
   const receives = caps.includes('receive'), sends = caps.includes('send');
-  if (receives && sends) return [tr('увидит твоих людей'), tr('будет отправлять и получать сигналы')];
-  if (sends) return [tr('увидит твоих людей'), tr('будет отправлять сигналы, получать не будет')];
-  return [tr('будет получать сигналы'), tr('людей не увидит, отправлять не сможет')];
+  if (receives && sends) return [tr('будет отправлять и получать сигналы')];
+  if (sends) return [tr('будет отправлять сигналы, получать не будет')];
+  return [tr('будет получать сигналы')];
 }
 
 function pairMessage(e) {

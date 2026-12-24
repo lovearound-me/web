@@ -61,9 +61,17 @@ test('cards show what the kind can do', () => {
   assert.deepEqual(sections(device('macos')), apps);
   assert.deepEqual(sections(device('telegram')), apps);
   assert.deepEqual(sections(device('wearos', { requested_capabilities: ['receive', 'send'] })), ['who', 'book', 'does', 'name']);
-  assert.deepEqual(sections(device('custom')), ['who', 'does', 'name', 'token']);
+  assert.deepEqual(sections(device('custom')), ['who', 'book', 'does', 'name', 'token']);
   const unknown = sections(device('fridge', { requested_capabilities: ['receive'] }));
   assert.ok(unknown.includes('who') && unknown.includes('name') && !unknown.includes('receive'));
+});
+
+test('«Кто в списке» is on every device that can use the list, sending or not', () => {
+  const shows = (more) => sections(device('lamp', { capabilities: ['receive'], requested_capabilities: ['receive'], ...more })).includes('book');
+  const toy = (...parts) => shows({ link: 'phone', about: { parts } });
+  assert.ok(shows({}) && shows({ link: 'server', about: { parts: [{ kind: 'light' }] } }));
+  assert.ok(toy({ kind: 'screen' }) && toy({ kind: 'button', targets: ['favorites'] }));
+  assert.ok(!toy({ kind: 'light' }, { kind: 'button' }) && !shows({ link: 'phone' }));
 });
 
 test('removal is worded by kind', () => {
