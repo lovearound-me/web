@@ -84,7 +84,7 @@ export const devices = async () => (await request('GET', 'v1/devices'))?.devices
 /// `{device, token}`: the token comes back only here, once.
 export const addDevice = (name, capabilities) => request('POST', 'v1/devices', { name, kind: 'custom', capabilities });
 export const deleteDevice = (id) => request('DELETE', `v1/devices/${encodeURIComponent(id)}`);
-/// One device's name, switches, quiet hours or book: the device as it is after.
+/// One device's name, switches or quiet hours: the device as it is after.
 export const changeDevice = (id, fields) => request('PATCH', `v1/devices/${encodeURIComponent(id)}`, fields);
 /// A board's new token, shown once; the old one stops at once.
 export const newDeviceToken = (id) => request('POST', `v1/devices/${encodeURIComponent(id)}/token`);

@@ -328,15 +328,6 @@ function devicesTab() {
           quiet.tz && quiet.tz !== LOCAL_TZ && h('span', { class: 'note grow', style: { textAlign: 'right' } }, quiet.tz)));
       }
     }
-    if (parts.includes('book')) {
-      const value = Array.isArray(d.book) ? 'chosen' : d.book === 'close' ? 'close' : 'all';
-      const select = h('select', { class: 'language' },
-        h('option', { value: 'all', selected: value === 'all' }, tr('все из книги')),
-        h('option', { value: 'close', selected: value === 'close' }, tr('близкие')),
-        value === 'chosen' && h('option', { value: 'chosen', selected: true, disabled: true }, tr('выбранные на телефоне')));
-      select.addEventListener('change', () => change(d, { book: select.value }));
-      who.push(h('div', { class: 'switch-row' }, h('span', { class: 'grow' }, tr('Кто в списке')), select));
-    }
     const nameInput = h('input', { class: 'name-input', maxlength: '64', value: d.name, 'aria-label': tr('Название') });
     const rename = () => { const v = nameInput.value.trim(); if (v && v !== d.name) change(d, { name: v }); };
     nameInput.addEventListener('change', rename);

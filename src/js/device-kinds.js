@@ -58,17 +58,11 @@ export function statusLine(d, { now = new Date(), hhmm, ago }) {
   return isComputer(d) ? { key: tr('ещё не подключался') } : d.link === 'phone' ? { key: tr('через телефон') } : { key: tr('ещё не подключался') };
 }
 
-/// Can use the list of people: a device with its own token reads it from the server, whether it
-/// sends or not; a toy behind a phone gets it for a screen or a button that cycles favorites.
-const listsPeople = (d) => d.link !== 'phone'
-  || (d.about?.parts || []).some((p) => p.kind === 'screen' || (p.kind === 'button' && (p.targets || []).includes('favorites')));
-
-/// The card's parts, in order: receive, who, book, does, name, token.
+/// The card's parts, in order: receive, who, does, name, token.
 export function sections(d) {
   if (kindInfo(d.kind).group === 'apps') return ['receive', 'who', 'name'];
   const out = [];
   if (d.link !== 'phone') out.push('who');
-  if (listsPeople(d)) out.push('book');
   out.push('does', 'name');
   if (!paired(d) && !isWatch(d) && d.link !== 'phone') out.push('token');
   return out;
